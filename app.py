@@ -378,13 +378,13 @@ def send_auth_code():
     if not email:
         return jsonify({"error": "Email required"}), 400
 
+    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
+    return jsonify({
+        "error": "Email authentication is temporarily unavailable"
+    }), 503
+
     code = ''.join(random.choices(string.digits, k=6))
     save_otp(email, code)
-    print(f"🔥 ОТПРАВКА: Email={email}, Код={code}")
-
-    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
-        print(f"⚠️ GMAIL не настроен. Код для {email}: {code}")
-        return jsonify({"status": "sent (debug)", "code": code}), 200
 
     msg = MIMEMultipart('alternative')
     msg['Subject'] = "Код входа Vecosss"
@@ -411,8 +411,9 @@ def send_auth_code():
             server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
             server.send_message(msg)
         return jsonify({"status": "sent"}), 200
-    except Exception as e:
-        print(f"Ошибка отправки: {e}")
+    except Exception:
+        delete_otp(email)
+        app.logger.exception("OTP email delivery failed")
         return jsonify({"error": "Failed to send email"}), 500
 
 
@@ -423,7 +424,6 @@ def verify_auth_code():
     user_code = data.get('code', '').strip()
 
     saved_code = get_otp(email)
-    print(f"🔥 ПРОВЕРКА: Email={email}, Введен='{user_code}', Сохранен='{saved_code}'")
 
     if saved_code != user_code:
         return jsonify({"error": "Invalid code"}), 400
