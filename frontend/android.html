@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Android Message — Vecosss</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/page.css">
+    <style>
+        .android-hero {
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+        .android-hero h1 {
+            font-family: var(--font-mono);
+            font-size: clamp(36px, 5vw, 56px);
+            color: #fff;
+            letter-spacing: -1px;
+            margin-bottom: 12px;
+        }
+        .android-hero p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            max-width: 640px;
+            margin: 0 auto 32px;
+            line-height: 1.7;
+        }
+        .android-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 48px;
+        }
+        .balance-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-medium);
+            border-radius: 20px;
+            padding: 32px;
+            backdrop-filter: blur(24px);
+            max-width: 480px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .balance-label {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+        }
+        .balance-value {
+            font-family: var(--font-mono);
+            font-size: 42px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+        }
+        .balance-desc {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+        .balance-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 16px;
+            margin-top: 48px;
+        }
+        .feature-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-medium);
+            border-radius: 14px;
+            padding: 20px;
+            backdrop-filter: blur(24px);
+            transition: all 0.2s;
+        }
+        .feature-card:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+        .feature-card .icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .feature-card h3 {
+            font-family: var(--font-mono);
+            font-size: 15px;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg"></div>
+
+    <nav class="topbar">
+        <a href="/" class="back-btn">← На рабочий стол</a>
+        <div class="topbar-brand">Vecosss</div>
+    </nav>
+
+    <main class="container">
+        <div class="android-hero">
+            <h1>Android Message</h1>
+            <p>Скоро здесь будет описание проекта. Пока — заглушка с балансом и фичами, чтобы не забыть, что делать.</p>
+            <div class="android-btns">
+                <a href="https://github.com/VeCosss" target="_blank" class="btn">GitHub</a>
+                <a href="#" class="btn">Demo (скоро)</a>
+            </div>
+        </div>
+
+        <div class="balance-card">
+            <div class="balance-label">Баланс</div>
+            <div class="balance-value" id="balanceValue">—</div>
+            <div class="balance-desc">Баланс пользователя (заглушка)</div>
+            <div class="balance-actions">
+                <button class="btn" onclick="fetchBalance()">Обновить</button>
+            </div>
+        </div>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="icon">📱</div>
+                <h3>Сообщения</h3>
+                <p>Отправка и получение SMS через Android.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">🔐</div>
+                <h3>OTP</h3>
+                <p>Коды подтверждения через Gmail SMTP.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">💰</div>
+                <h3>Баланс</h3>
+                <p>Учёт средств пользователя.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">🔔</div>
+                <h3>Уведомления</h3>
+                <p>Push-уведомления о новых сообщениях.</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function fetchBalance() {
+            const el = document.getElementById('balanceValue');
+            el.textContent = '...';
+            try {
+                // Заглушка: когда будет эндпоинт /api/balance — замени
+                // const res = await fetch('/api/balance');
+                // const data = await res.json();
+                // el.textContent = data.balance + ' ₽';
+                el.textContent = '0 ₽';
+            } catch (e) {
+                el.textContent = '—';
+            }
+        }
+        fetchBalance();
+    </script>
+</body>
+</html>

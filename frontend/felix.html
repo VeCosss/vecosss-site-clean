@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Феликс — Vecosss</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/page.css">
+    <style>
+        .felix-hero { text-align: center; padding: 40px 0 20px; }
+        .felix-hero h1 { font-family: var(--font-mono); font-size: clamp(32px, 5vw, 56px); color: #fff; letter-spacing: -1px; margin-bottom: 8px; }
+        .felix-hero .tagline { color: var(--text-secondary); font-size: 16px; max-width: 640px; margin: 0 auto 24px; line-height: 1.6; }
+
+        .version-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 32px 0; }
+        @media (max-width: 640px) { .version-picker { grid-template-columns: 1fr; } }
+        .version-option { background: var(--bg-panel); border: 1px solid var(--border-medium); border-radius: 14px; padding: 20px; backdrop-filter: blur(24px); position: relative; transition: all 0.2s; }
+        .version-option:hover { border-color: var(--accent-hover); transform: translateY(-2px); }
+        .version-option.stable { border-color: rgba(100, 200, 130, 0.25); }
+        .version-option.beta { border-color: rgba(200, 170, 100, 0.25); }
+        .version-option .label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+        .version-option.stable .label { color: #64c882; }
+        .version-option.beta .label { color: #c8a864; }
+        .version-option h3 { font-family: var(--font-mono); font-size: 24px; color: #fff; margin-bottom: 4px; }
+        .version-option .desc { color: var(--text-secondary); font-size: 12px; line-height: 1.6; margin-bottom: 16px; }
+        .version-option .btn { width: 100%; justify-content: center; }
+
+        .badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; }
+        .badge { font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border-radius: 20px; background: rgba(90, 100, 118, 0.25); color: #b6bbc5; border: 1px solid rgba(255, 255, 255, 0.08); }
+        .badge.rust { color: #ff9d6b; border-color: rgba(255, 157, 107, 0.3); }
+        .badge.python { color: #ffd966; border-color: rgba(255, 217, 102, 0.3); }
+        .badge.tauri { color: #6bd4ff; border-color: rgba(107, 212, 255, 0.3); }
+
+        .section-title { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: #fff; margin: 48px 0 18px; display: flex; align-items: center; gap: 10px; }
+        .section-sub { color: var(--text-secondary); font-size: 13px; margin: -10px 0 18px; }
+
+        .arch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 20px; }
+        .arch-card { background: var(--bg-panel); border: 1px solid var(--border-medium); border-radius: 14px; padding: 20px; backdrop-filter: blur(24px); position: relative; overflow: hidden; }
+        .arch-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: linear-gradient(180deg, #ff9d6b, #6bd4ff); }
+        .arch-card h3 { font-family: var(--font-mono); font-size: 14px; color: #fff; margin-bottom: 8px; }
+        .arch-card p { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+        .arch-card .tech { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 8px; }
+
+        .plugin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 20px; }
+        .plugin-card { background: var(--bg-panel); border: 1px solid var(--border-medium); border-radius: 14px; padding: 18px; backdrop-filter: blur(24px); transition: all 0.2s; display: flex; flex-direction: column; }
+        .plugin-card:hover { background: var(--bg-hover); border-color: var(--accent-hover); transform: translateY(-2px); }
+        .plugin-card h3 { font-family: var(--font-mono); font-size: 16px; color: #fff; margin-bottom: 6px; }
+        .plugin-card .desc { color: var(--text-secondary); font-size: 13px; margin-bottom: 12px; flex: 1; line-height: 1.5; }
+        .plugin-card .meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); margin-bottom: 12px; }
+        .plugin-card .cat { color: var(--accent-hover); }
+        .plugin-card .btn { width: 100%; justify-content: center; }
+
+        .changelog-box { background: var(--bg-panel); border: 1px solid var(--border-medium); border-radius: 14px; padding: 20px; backdrop-filter: blur(24px); }
+        .changelog-box pre { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.7; }
+
+        .empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px; }
+        .disabled { opacity: 0.5; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+            <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+        </defs>
+    </svg>
+
+    <div class="bg"></div>
+
+    <nav class="topbar">
+        <a href="/" class="back-btn"><svg><use href="#i-arrow-left"/></svg> На рабочий стол</a>
+        <div class="topbar-brand">Vecosss</div>
+        <a href="/felix/versions" class="topbar-link" style="margin-left: auto;">📦 Версии</a>
+    </nav>
+
+    <main class="container">
+        <div class="felix-hero">
+            <h1>🎙 Феликс</h1>
+            <p class="tagline">
+                Голосовой ассистент для Windows. Выбери версию:
+                <strong>0.7</strong> — стабильный на Python,
+                <strong>0.9-beta</strong> — гибрид с Rust-ядром.
+            </p>
+            <div class="badges">
+                <span class="badge rust">Rust core (0.9)</span>
+                <span class="badge python">Python skills</span>
+                <span class="badge tauri">Tauri GUI (0.9)</span>
+                <span class="badge">Whisper STT</span>
+                <span class="badge">Edge TTS</span>
+            </div>
+        </div>
+
+        <div class="version-picker">
+            <div class="version-option stable">
+                <div class="label">✓ Стабильная</div>
+                <h3>0.7</h3>
+                <div class="desc">
+                    Полный Python-ассистент: PySide6, Whisper, edge-tts, все навыки и плагины.
+                    Рекомендуется для повседневного использования.
+                </div>
+                <div id="btn07">
+                    <!-- Ссылка на GitHub Release -->
+                    <a href="https://github.com/VeCosss/felix/releases/tag/0.7-UPDATE" class="btn btn-download" target="_blank">
+                        <svg><use href="#i-download"/></svg> Скачать 0.7 (GitHub)
+                    </a>
+                </div>
+            </div>
+
+            <div class="version-option beta">
+                <div class="label">◐ Бета</div>
+                <h3>0.9</h3>
+                <div class="desc">
+                    Гибрид: Rust-ядро (аудио, STT), Python-мозг (навыки), Tauri-GUI.
+                    Быстрее, меньше RAM, но ещё в разработке.
+                </div>
+                <div id="btn09">
+                    <!-- Пока нет релиза — заглушка -->
+                    <button class="btn disabled" disabled>0.9-beta скоро</button>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-title">⚡ Архитектура</h2>
+        <p class="section-sub">В 0.9 три компонента общаются по WebSocket. В 0.7 — один Python-процесс.</p>
+        <div class="arch-grid">
+            <div class="arch-card">
+                <h3>🦀 felix-core</h3>
+                <p>Аудио, VAD, wake word, STT, state machine, горячие клавиши, WebSocket-сервер.</p>
+                <div class="tech">Rust · cpal · ort · tokio · 0.9</div>
+            </div>
+            <div class="arch-card">
+                <h3>🐍 ws_brain</h3>
+                <p>Навыки, плагины, LLM, TTS. Работает и в 0.7, и в 0.9.</p>
+                <div class="tech">Python · 0.7 и 0.9</div>
+            </div>
+            <div class="arch-card">
+                <h3>🎨 felix-gui</h3>
+                <p>Orb, настройки, магазин, мониторинг. В 0.7 — PySide6, в 0.9 — Tauri.</p>
+                <div class="tech">Tauri · TypeScript · 0.9</div>
+            </div>
+        </div>
+
+        <h2 class="section-title">🔌 Плагины</h2>
+        <p class="section-sub">Скачай .py и положи в plugins/. Работают в обеих версиях.</p>
+        <div class="plugin-grid" id="pluginGrid">
+            <div class="empty">Загрузка плагинов...</div>
+        </div>
+
+        <h2 class="section-title">📜 Changelog</h2>
+        <div class="changelog-box" id="changelogBox">
+            <p class="empty">Загрузка...</p>
+        </div>
+
+        <div style="text-align: center; padding: 40px 0 20px; color: var(--text-muted); font-size: 12px; font-family: var(--font-mono);">
+            Феликс · голосовой ассистент · 2026 · <a href="/" style="color: var(--accent-hover);">Vecosss</a>
+        </div>
+    </main>
+
+    <script>
+        async function loadFelix() {
+            // Плагины (из API)
+            try {
+                const r = await fetch('/api/felix/catalog');
+                const data = await r.json();
+                const grid = document.getElementById('pluginGrid');
+                if (!data.plugins || !data.plugins.length) {
+                    grid.innerHTML = '<div class="empty">Плагинов пока нет</div>';
+                } else {
+                    grid.innerHTML = data.plugins.map(p => `
+                        <div class="plugin-card">
+                            <h3>${escapeHtml(p.display_name)}</h3>
+                            <div class="desc">${escapeHtml(p.description || 'Без описания')}</div>
+                            <div class="meta">
+                                <span class="cat">${escapeHtml(p.category || 'Без категории')}</span>
+                                <span>v${escapeHtml(p.version || '1.0.0')} · ${escapeHtml(p.author || 'anon')}</span>
+                            </div>
+                            <a href="/api/felix/plugins/${encodeURIComponent(p.name)}/download" class="btn btn-download">
+                                <svg><use href="#i-download"/></svg> Скачать .py
+                            </a>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                document.getElementById('pluginGrid').innerHTML = '<div class="empty">Ошибка загрузки плагинов</div>';
+            }
+
+            // Changelog (из API, если есть)
+            try {
+                const r = await fetch('/api/felix/releases/latest');
+                if (r.ok) {
+                    const rel = await r.json();
+                    if (rel.changelog) {
+                        document.getElementById('changelogBox').innerHTML = `<pre>${escapeHtml(rel.changelog)}</pre>`;
+                    } else {
+                        document.getElementById('changelogBox').innerHTML = '<p class="empty">Changelog пока пуст</p>';
+                    }
+                } else {
+                    document.getElementById('changelogBox').innerHTML = '<p class="empty">Changelog пока пуст</p>';
+                }
+            } catch (e) {
+                document.getElementById('changelogBox').innerHTML = '<p class="empty">Changelog пока пуст</p>';
+            }
+        }
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        loadFelix();
+    </script>
+</body>
+</html>

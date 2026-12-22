@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Версии Феликса — Vecosss</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/page.css">
+    <style>
+        .hero { text-align: center; padding: 40px 0 20px; }
+        .hero h1 { font-family: var(--font-mono); font-size: clamp(28px, 4vw, 44px); color: #fff; letter-spacing: -1px; margin-bottom: 12px; }
+        .hero p { color: var(--text-secondary); font-size: 15px; max-width: 640px; margin: 0 auto 32px; line-height: 1.6; }
+
+        .versions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-top: 20px; }
+
+        .version-card { background: var(--bg-panel); border: 1px solid var(--border-medium); border-radius: 16px; padding: 24px; backdrop-filter: blur(24px); position: relative; overflow: hidden; transition: all 0.2s; display: flex; flex-direction: column; }
+        .version-card:hover { border-color: var(--accent-hover); transform: translateY(-3px); }
+        .version-card.stable { border-color: rgba(100, 200, 130, 0.3); }
+        .version-card.beta { border-color: rgba(200, 170, 100, 0.3); }
+
+        .version-card .ribbon { position: absolute; top: 14px; right: -32px; background: var(--accent-hover); color: #fff; font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 4px 40px; transform: rotate(45deg); letter-spacing: 1px; }
+        .version-card.beta .ribbon { background: #c8a864; }
+
+        .version-card h2 { font-family: var(--font-mono); font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+        .version-card .subtitle { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        .version-card .desc { color: var(--text-secondary); font-size: 13px; line-height: 1.7; margin-bottom: 20px; flex: 1; }
+
+        .tech-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+        .tech-tag { font-family: var(--font-mono); font-size: 10px; padding: 3px 8px; border-radius: 4px; background: rgba(90, 100, 118, 0.25); color: #b6bbc5; border: 1px solid rgba(255, 255, 255, 0.06); }
+        .tech-tag.rust { color: #ff9d6b; border-color: rgba(255, 157, 107, 0.25); }
+        .tech-tag.python { color: #ffd966; border-color: rgba(255, 217, 102, 0.25); }
+        .tech-tag.tauri { color: #6bd4ff; border-color: rgba(107, 212, 255, 0.25); }
+
+        .feature-list { list-style: none; padding: 0; margin: 0 0 20px; }
+        .feature-list li { color: var(--text-secondary); font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.04); display: flex; align-items: center; gap: 8px; }
+        .feature-list li:last-child { border-bottom: none; }
+        .feature-list li::before { content: '✓'; color: #64c882; font-weight: 700; font-size: 11px; }
+        .feature-list li.beta::before { content: '◐'; color: #c8a864; }
+        .feature-list li.soon::before { content: '◯'; color: #6b717c; }
+        .feature-list li.soon { color: var(--text-muted); }
+
+        .version-card .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+        .version-card .btn { flex: 1; justify-content: center; min-width: 120px; }
+        .btn.disabled { opacity: 0.5; pointer-events: none; }
+
+        .compare-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+        .compare-table th { text-align: left; padding: 12px 14px; color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border-medium); }
+        .compare-table td { padding: 12px 14px; color: var(--text-secondary); border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
+        .compare-table td:first-child { color: #fff; font-weight: 500; }
+        .compare-table .yes { color: #64c882; }
+        .compare-table .beta { color: #c8a864; }
+        .compare-table .no { color: #6b717c; }
+
+        .warning-box { background: rgba(200, 170, 100, 0.08); border: 1px solid rgba(200, 170, 100, 0.25); border-radius: 12px; padding: 16px 20px; margin-top: 24px; color: #e9c88c; font-size: 13px; line-height: 1.6; }
+        .warning-box strong { color: #ffd966; }
+    </style>
+</head>
+<body>
+    <div class="bg"></div>
+
+    <nav class="topbar">
+        <a href="/" class="back-btn">← На рабочий стол</a>
+        <a href="/felix.html" class="topbar-link" style="margin-left: 12px;">🎙 Феликс</a>
+        <div class="topbar-brand" style="margin-left: auto;">Vecosss</div>
+    </nav>
+
+    <main class="container">
+        <div class="hero">
+            <h1>📦 Версии Феликса</h1>
+            <p>
+                Феликс проходит через крупное обновление архитектуры.
+                Сейчас доступна <strong>стабильная версия 0.7</strong> на чистом Python.
+                <strong>Версия 0.9 (бета)</strong> — гибрид с Rust-ядром, уже в разработке.
+            </p>
+        </div>
+
+        <div class="versions-grid">
+            <div class="version-card stable">
+                <div class="ribbon">STABLE</div>
+                <h2>0.7</h2>
+                <div class="subtitle">Стабильный релиз · Python</div>
+                <div class="desc">
+                    Полноценный голосовой ассистент на чистом Python.
+                    Все навыки, плагины, GUI, магазин, LLM — готовы к работе.
+                </div>
+
+                <div class="tech-list">
+                    <span class="tech-tag python">Python</span>
+                    <span class="tech-tag">PySide6</span>
+                    <span class="tech-tag">Whisper</span>
+                    <span class="tech-tag">edge-tts</span>
+                </div>
+
+                <ul class="feature-list">
+                    <li>Голосовое управление (Shift+L)</li>
+                    <li>Погода, время, открытие программ</li>
+                    <li>Плагины: заметки, таймер, громкость</li>
+                    <li>Магазин плагинов и голосов</li>
+                    <li>LLM (Ollama, OpenAI, Groq, ProxyAPI)</li>
+                    <li>GUI с orb и настройками</li>
+                </ul>
+
+                <div class="btn-row" id="btns07">
+                    <a href="https://github.com/VeCosss/felix/releases/tag/0.7-UPDATE" class="btn btn-download" target="_blank">
+                        Скачать 0.7 (GitHub)
+                    </a>
+                </div>
+            </div>
+
+            <div class="version-card beta">
+                <div class="ribbon">BETA</div>
+                <h2>0.9</h2>
+                <div class="subtitle">Бета · Rust + Python + Tauri</div>
+                <div class="desc">
+                    Гибридная архитектура: Rust-ядро для аудио и STT,
+                    Python-мозг для навыков, Tauri-GUI для интерфейса.
+                    Быстрее, стабильнее, меньше RAM.
+                </div>
+
+                <div class="tech-list">
+                    <span class="tech-tag rust">Rust core</span>
+                    <span class="tech-tag python">Python skills</span>
+                    <span class="tech-tag tauri">Tauri GUI</span>
+                </div>
+
+                <ul class="feature-list">
+                    <li>Rust-ядро (cpal, ort, tokio)</li>
+                    <li>WebSocket-протокол между компонентами</li>
+                    <li>Tauri-GUI вместо PySide6</li>
+                    <li>Orb с реальной амплитудой</li>
+                    <li class="beta">TTS в Rust (в разработке)</li>
+                    <li class="beta">VAD + wake word в Rust (в разработке)</li>
+                    <li class="soon">Linux / Home Assistant</li>
+                </ul>
+
+                <div class="btn-row" id="btns09">
+                    <button class="btn disabled" disabled>0.9-beta скоро</button>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-title" style="font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: #fff; margin: 48px 0 18px;">⚖️ Сравнение</h2>
+        <table class="compare-table">
+            <thead>
+                <tr>
+                    <th>Параметр</th>
+                    <th>0.7 (Python)</th>
+                    <th>0.9 (Rust)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Аудио-пайплайн</td><td>Python (sounddevice)</td><td class="beta">Rust (cpal)</td></tr>
+                <tr><td>STT</td><td>Python (faster-whisper)</td><td class="beta">Python-сайдкар + Rust</td></tr>
+                <tr><td>TTS</td><td>Python (edge-tts)</td><td class="beta">Python → Rust (в разработке)</td></tr>
+                <tr><td>GUI</td><td>PySide6 (Qt)</td><td class="beta">Tauri (Rust + TS)</td></tr>
+                <tr><td>RAM (idle)</td><td>~550 МБ</td><td class="beta">~150 МБ</td></tr>
+                <tr><td>Задержка PTT→аудио</td><td>~30–50 мс</td><td class="beta">&lt;5 мс</td></tr>
+                <tr><td>Плагины</td><td class="yes">Python</td><td class="yes">Python (совместимы)</td></tr>
+                <tr><td>Linux / HA</td><td class="no">Нет</td><td class="beta">Планируется</td></tr>
+            </tbody>
+        </table>
+
+        <div class="warning-box">
+            <strong>⚠️ О бете 0.9:</strong> это <strong>нестабильная версия</strong>.
+            Архитектура ещё меняется, некоторые функции (TTS в Rust, VAD, wake word) в разработке.
+            Для повседневного использования рекомендуем <strong>0.7</strong>.
+        </div>
+
+        <div style="text-align: center; padding: 40px 0 20px; color: var(--text-muted); font-size: 12px; font-family: var(--font-mono);">
+            Феликс · голосовой ассистент · 2026 · <a href="/" style="color: var(--accent-hover);">Vecosss</a>
+        </div>
+    </main>
+</body>
+</html>
