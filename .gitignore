@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+env.txt
+admin_token.txt
+otp_codes.json
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+instance/
+
+# IDE
+.vscode/
+.idea/
