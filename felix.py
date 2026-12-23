@@ -4,6 +4,7 @@ import secrets
 from datetime import datetime
 from flask import Blueprint, jsonify, request, send_from_directory, current_app
 from felix_models import db, FelixPlugin, FelixRelease, FelixInstall, FelixSettings, slugify_plugin, FelixVoice
+from storage import save_upload, delete_upload, serve_upload
 
 felix_bp = Blueprint('felix', __name__, url_prefix='/api/felix')
 
@@ -72,9 +73,7 @@ def download_plugin(name):
     p = FelixPlugin.query.filter_by(name=name, is_approved=True).first_or_404()
 
     fname = f"{p.name}.py"
-    real_path = os.path.join(FELIX_UPLOAD_DIR, fname)
-
-    if not os.path.exists(real_path):
+    if not p.file_path:
         return jsonify({'error': f'файл не найден: {fname}'}), 404
 
     p.downloads = (p.downloads or 0) + 1
@@ -86,11 +85,7 @@ def download_plugin(name):
     db.session.add(inst)
     db.session.commit()
 
-    return send_from_directory(
-        FELIX_UPLOAD_DIR, fname,
-        as_attachment=True,
-        download_name=f'{p.name}.py'
-    )
+    return serve_upload(f'felix/{fname}', FELIX_UPLOAD_DIR, download_name=f'{p.name}.py')
 
 
 @felix_bp.route('/voices', methods=['GET'])
@@ -256,9 +251,7 @@ def admin_delete_plugin(pid):
     p = FelixPlugin.query.get_or_404(pid)
     if p.file_path:
         fname = f"{p.name}.py"
-        fp = os.path.join(FELIX_UPLOAD_DIR, fname)
-        if os.path.exists(fp):
-            os.remove(fp)
+        delete_upload(f'felix/{fname}', FELIX_UPLOAD_DIR)
     db.session.delete(p)
     db.session.commit()
     return jsonify({'ok': True})
@@ -277,8 +270,7 @@ def admin_upload_plugin_file(pid):
         return jsonify({'error': 'файл больше 100 КБ'}), 400
 
     filename = f'{p.name}.py'
-    path = os.path.join(FELIX_UPLOAD_DIR, filename)
-    f.save(path)
+    save_upload(f, f'felix/{filename}', FELIX_UPLOAD_DIR)
     p.file_path = f'/api/felix/plugins/{p.name}/download'
     db.session.commit()
     return jsonify({'ok': True, 'file_path': p.file_path})
@@ -327,13 +319,12 @@ def admin_upload_release_file(rid, which):
         return jsonify({'error': 'только .exe'}), 400
 
     safe_name = f'Felix_{r.version}.exe' if which == 'exe' else f'FelixLauncher_{r.version}.exe'
-    path = os.path.join(FELIX_UPLOAD_DIR, safe_name)
-    f.save(path)
+    save_upload(f, f'felix/{safe_name}', FELIX_UPLOAD_DIR)
     if which == 'exe':
         r.exe_url = f'/uploads/felix/{safe_name}'
     else:
         r.launcher_url = f'/uploads/felix/{safe_name}'
-    r.size = os.path.getsize(path)
+    r.size = f.content_length or r.size
     db.session.commit()
     return jsonify({'ok': True, 'url': r.exe_url if which == 'exe' else r.launcher_url})
 
@@ -352,4 +343,4 @@ def admin_delete_release(rid):
 def register_felix_static(app, upload_dir):
     @app.route('/uploads/felix/<path:filename>')
     def felix_static(filename):
-        return send_from_directory(upload_dir, filename)
+        return serve_upload(f'felix/{filename}', upload_dir)

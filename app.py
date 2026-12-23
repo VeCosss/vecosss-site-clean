@@ -12,12 +12,18 @@
 import os
 import json
 import secrets
+import hashlib
+import hmac
 import smtplib
 import random
 import string
 import re
 import requests
-import sqlite3
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from chatdb import sqlite3
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -26,6 +32,7 @@ from flask_cors import CORS
 from markupsafe import escape
 from config import Config
 from models import db, Project, slugify
+from storage import save_upload, serve_upload
 
 from felix import felix_bp, init_felix, register_felix_static
 from felix_models import FelixPlugin, FelixRelease, FelixInstall, FelixSettings, FelixVoice  # noqa
@@ -36,8 +43,8 @@ from felix_models import FelixPlugin, FelixRelease, FelixInstall, FelixSettings,
 # ============================================================================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(BASE_DIR, 'frontend')
-UPLOAD_DIR = os.path.join(FRONTEND_DIR, 'uploads')
-PROJECTS_PAGES_DIR = os.path.join(FRONTEND_DIR, 'projects')
+UPLOAD_DIR = os.environ.get('UPLOAD_DIR', os.path.join(FRONTEND_DIR, 'uploads'))
+PROJECTS_PAGES_DIR = os.environ.get('PROJECTS_PAGES_DIR', os.path.join(FRONTEND_DIR, 'projects'))
 CHAT_DB = os.path.join(BASE_DIR, 'chat.db')
 
 for d in (UPLOAD_DIR, PROJECTS_PAGES_DIR):
@@ -51,122 +58,44 @@ for d in (UPLOAD_DIR, PROJECTS_PAGES_DIR):
 #   SECTION 1 — CHAT/MESSENGER: БАЗА ДАННЫХ
 # ============================================================================
 def init_chat_db():
+    database_url = os.environ.get('DATABASE_URL', '')
+    if database_url.startswith(('postgres://', 'postgresql://')):
+        conn = sqlite3.connect()
+        c = conn.cursor()
+        statements = [
+            "CREATE TABLE IF NOT EXISTS users (email TEXT PRIMARY KEY, username TEXT UNIQUE, display_name TEXT, status TEXT DEFAULT 'online', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
+            "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_email TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, expires_at TIMESTAMP NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_email)",
+            "CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, type TEXT, title TEXT)",
+            "CREATE TABLE IF NOT EXISTS chat_members (chat_id TEXT, user_email TEXT, UNIQUE(chat_id, user_email))",
+            "CREATE TABLE IF NOT EXISTS messages (id BIGSERIAL PRIMARY KEY, chat_id TEXT, sender_email TEXT, text TEXT, edited_at TIMESTAMP, deleted INTEGER DEFAULT 0, delivered_at TIMESTAMP, reply_to_id BIGINT, pinned_until TIMESTAMP, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, client_msg_id TEXT)",
+            "CREATE TABLE IF NOT EXISTS presence (user_email TEXT PRIMARY KEY, last_seen TIMESTAMP)",
+            "CREATE TABLE IF NOT EXISTS typing (chat_id TEXT, user_email TEXT, until TIMESTAMP, PRIMARY KEY (chat_id, user_email))",
+            "CREATE TABLE IF NOT EXISTS read_state (chat_id TEXT, user_email TEXT, last_read_id BIGINT DEFAULT 0, PRIMARY KEY (chat_id, user_email))",
+            "CREATE TABLE IF NOT EXISTS reactions (message_id BIGINT NOT NULL, user_email TEXT NOT NULL, emoji TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (message_id, user_email, emoji))",
+            "CREATE TABLE IF NOT EXISTS auth_otps (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at TIMESTAMP NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+        ]
+        try:
+            for statement in statements:
+                c.execute(statement)
+            conn.commit()
+        finally:
+            conn.close()
+        return
+
     conn = sqlite3.connect(CHAT_DB)
     c = conn.cursor()
-
-    # --- users ---
-    c.execute('''CREATE TABLE IF NOT EXISTS users (
-        email TEXT PRIMARY KEY,
-        username TEXT UNIQUE,
-        display_name TEXT,
-        status TEXT DEFAULT 'online',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
-
-    # --- сессии ---
-    c.execute('''CREATE TABLE IF NOT EXISTS sessions (
-        token TEXT PRIMARY KEY,
-        user_email TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        expires_at TIMESTAMP NOT NULL)''')
-    c.execute('''CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_email)''')
-
-    # --- чаты ---
-    c.execute('''CREATE TABLE IF NOT EXISTS chats (
-        id TEXT PRIMARY KEY, type TEXT, title TEXT)''')
-    c.execute('''CREATE TABLE IF NOT EXISTS chat_members (
-        chat_id TEXT, user_email TEXT, UNIQUE(chat_id, user_email))''')
-
-    # --- сообщения ---
-    c.execute('''CREATE TABLE IF NOT EXISTS messages (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT, sender_email TEXT, text TEXT,
-        edited_at TIMESTAMP, deleted INTEGER DEFAULT 0,
-        delivered_at TIMESTAMP, reply_to_id INTEGER, pinned_until TIMESTAMP,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
-
-    # --- presence / typing / read_state ---
-    c.execute('''CREATE TABLE IF NOT EXISTS presence (
-        user_email TEXT PRIMARY KEY, last_seen TIMESTAMP)''')
-    c.execute('''CREATE TABLE IF NOT EXISTS typing (
-        chat_id TEXT, user_email TEXT, until TIMESTAMP,
-        PRIMARY KEY (chat_id, user_email))''')
-    c.execute('''CREATE TABLE IF NOT EXISTS read_state (
-        chat_id TEXT, user_email TEXT, last_read_id INTEGER DEFAULT 0,
-        PRIMARY KEY (chat_id, user_email))''')
-
-    # --- reactions ---
-    c.execute('''CREATE TABLE IF NOT EXISTS reactions (
-        message_id INTEGER NOT NULL, user_email TEXT NOT NULL, emoji TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (message_id, user_email, emoji))''')
-
-    # --- миграции messages (для старых БД) ---
-    try:
-        c.execute("PRAGMA table_info(messages)")
-        cols = [r[1] for r in c.fetchall()]
-        if "edited_at" not in cols: c.execute("ALTER TABLE messages ADD COLUMN edited_at TIMESTAMP")
-        if "deleted" not in cols: c.execute("ALTER TABLE messages ADD COLUMN deleted INTEGER DEFAULT 0")
-        if "delivered_at" not in cols: c.execute("ALTER TABLE messages ADD COLUMN delivered_at TIMESTAMP")
-        if "reply_to_id" not in cols: c.execute("ALTER TABLE messages ADD COLUMN reply_to_id INTEGER")
-        if "pinned_until" not in cols: c.execute("ALTER TABLE messages ADD COLUMN pinned_until TIMESTAMP")
-    except Exception:
-        pass
-
-    # --- миграции users ---
-    try:
-        c.execute("PRAGMA table_info(users)")
-        cols = [r[1] for r in c.fetchall()]
-        if "status" not in cols:
-            c.execute("ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'online'")
-        if "display_name" not in cols:
-            c.execute("ALTER TABLE users ADD COLUMN display_name TEXT")
-        if "username" not in cols and "login" in cols:
-            c.execute("ALTER TABLE users ADD COLUMN username TEXT")
-            c.execute("UPDATE users SET username = login WHERE username IS NULL")
-    except Exception:
-        pass
-
-    # --- заполнить username ---
-    try:
-        c.execute("SELECT email FROM users WHERE username IS NULL OR username=''")
-        for (em,) in c.fetchall():
-            base = (em.split("@")[0] or "user").lower()
-            base = re.sub(r"[^a-z0-9_]", "_", base)[:20] or "user"
-            u = base; i = 1
-            while True:
-                c.execute("SELECT 1 FROM users WHERE username=? AND email<>?", (u, em))
-                if not c.fetchone(): break
-                u = f"{base}{i}"; i += 1
-            c.execute("UPDATE users SET username=? WHERE email=?", (u, em))
-    except Exception:
-        pass
-
-    # --- чистка ---
-    c.execute('''DELETE FROM chat_members WHERE rowid NOT IN (
-        SELECT MIN(rowid) FROM chat_members GROUP BY chat_id, user_email)''')
-    try:
-        c.execute("DELETE FROM sessions WHERE expires_at < ?", (datetime.utcnow().isoformat(),))
-    except Exception:
-        pass
-
-    # --- миграция client_msg_id ---
-    try:
-        c.execute("PRAGMA table_info(messages)")
-        cols = [r[1] for r in c.fetchall()]
-        if "client_msg_id" not in cols:
-            c.execute("ALTER TABLE messages ADD COLUMN client_msg_id TEXT")
-    except Exception:
-        pass
-
-    # --- миграция client_msg_id ---
-    try:
-        c.execute("PRAGMA table_info(messages)")
-        cols = [r[1] for r in c.fetchall()]
-        if "client_msg_id" not in cols:
-            c.execute("ALTER TABLE messages ADD COLUMN client_msg_id TEXT")
-    except Exception:
-        pass
-
-
+    c.execute("CREATE TABLE IF NOT EXISTS users (email TEXT PRIMARY KEY, username TEXT UNIQUE, display_name TEXT, status TEXT DEFAULT 'online', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+    c.execute("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_email TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, expires_at TIMESTAMP NOT NULL)")
+    c.execute('CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_email)')
+    c.execute('CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, type TEXT, title TEXT)')
+    c.execute('CREATE TABLE IF NOT EXISTS chat_members (chat_id TEXT, user_email TEXT, UNIQUE(chat_id, user_email))')
+    c.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT, sender_email TEXT, text TEXT, edited_at TIMESTAMP, deleted INTEGER DEFAULT 0, delivered_at TIMESTAMP, reply_to_id INTEGER, pinned_until TIMESTAMP, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, client_msg_id TEXT)")
+    c.execute('CREATE TABLE IF NOT EXISTS presence (user_email TEXT PRIMARY KEY, last_seen TIMESTAMP)')
+    c.execute('CREATE TABLE IF NOT EXISTS typing (chat_id TEXT, user_email TEXT, until TIMESTAMP, PRIMARY KEY (chat_id, user_email))')
+    c.execute('CREATE TABLE IF NOT EXISTS read_state (chat_id TEXT, user_email TEXT, last_read_id INTEGER DEFAULT 0, PRIMARY KEY (chat_id, user_email))')
+    c.execute('CREATE TABLE IF NOT EXISTS reactions (message_id INTEGER NOT NULL, user_email TEXT NOT NULL, emoji TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (message_id, user_email, emoji))')
+    c.execute('CREATE TABLE IF NOT EXISTS auth_otps (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at TIMESTAMP NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)')
     conn.commit()
     conn.close()
 
@@ -209,7 +138,7 @@ def _ensure_user(email: str) -> dict:
         c.execute("INSERT INTO users (email, username, display_name) VALUES (?, ?, ?)",
                   (email, uname, uname))
         conn.commit()
-    except sqlite3.IntegrityError:
+    except Exception:
         c.execute("SELECT email, username, display_name FROM users WHERE email=?", (email,))
         r2 = c.fetchone()
         conn.close()
@@ -265,7 +194,8 @@ def _current_user() -> str | None:
         return None
     email, exp = row
     try:
-        if datetime.fromisoformat(exp) < datetime.utcnow():
+        exp_dt = exp if isinstance(exp, datetime) else datetime.fromisoformat(str(exp))
+        if exp_dt < datetime.utcnow():
             return None
     except Exception:
         return None
@@ -301,6 +231,8 @@ def get_admin_token():
     env_token = os.environ.get('ADMIN_TOKEN')
     if env_token:
         return env_token
+    if app.config.get('APP_ENV') == 'production':
+        raise RuntimeError('ADMIN_TOKEN must be configured in production')
     try:
         if os.path.exists(TOKEN_FILE):
             return open(TOKEN_FILE, 'r').read().strip()
@@ -337,35 +269,40 @@ register_felix_static(app, FELIX_UPLOAD_DIR)
 # ============================================================================
 #   SECTION 4 — OTP AUTH
 # ============================================================================
-OTP_FILE = os.path.join(BASE_DIR, 'otp_codes.json')
+def _otp_hash(email, code):
+    secret = app.config['SECRET_KEY'].encode('utf-8')
+    payload = f"{email.lower()}:{code}".encode('utf-8')
+    return hmac.new(secret, payload, hashlib.sha256).hexdigest()
+
 
 def save_otp(email, code):
-    data = {}
-    if os.path.exists(OTP_FILE):
-        with open(OTP_FILE, 'r') as f:
-            try: data = json.load(f)
-            except: pass
-    data[email] = code
-    with open(OTP_FILE, 'w') as f:
-        json.dump(data, f)
+    conn = sqlite3.connect(CHAT_DB)
+    c = conn.cursor()
+    expires = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
+    c.execute("""INSERT INTO auth_otps (email, code_hash, expires_at, attempts, created_at)
+                 VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)
+                 ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,
+                 expires_at=excluded.expires_at, attempts=0, created_at=CURRENT_TIMESTAMP""",
+              (email.lower(), _otp_hash(email, code), expires))
+    conn.commit()
+    conn.close()
+
 
 def get_otp(email):
-    if not os.path.exists(OTP_FILE): return None
-    with open(OTP_FILE, 'r') as f:
-        try:
-            data = json.load(f)
-            return data.get(email)
-        except: return None
+    conn = sqlite3.connect(CHAT_DB)
+    c = conn.cursor()
+    c.execute("SELECT code_hash, expires_at, attempts FROM auth_otps WHERE email=?", (email.lower(),))
+    row = c.fetchone()
+    conn.close()
+    return row
+
 
 def delete_otp(email):
-    if os.path.exists(OTP_FILE):
-        with open(OTP_FILE, 'r') as f:
-            try: data = json.load(f)
-            except: data = {}
-        if email in data:
-            del data[email]
-            with open(OTP_FILE, 'w') as f:
-                json.dump(data, f)
+    conn = sqlite3.connect(CHAT_DB)
+    c = conn.cursor()
+    c.execute("DELETE FROM auth_otps WHERE email=?", (email.lower(),))
+    conn.commit()
+    conn.close()
 
 GMAIL_USER = os.environ.get('GMAIL_USER')
 GMAIL_APP_PASSWORD = os.environ.get('GMAIL_APP_PASSWORD')
@@ -373,61 +310,77 @@ GMAIL_APP_PASSWORD = os.environ.get('GMAIL_APP_PASSWORD')
 
 @app.route('/api/auth/send-code', methods=['POST'])
 def send_auth_code():
-    data = request.json or {}
-    email = data.get('email', '').strip()
-    if not email:
-        return jsonify({"error": "Email required"}), 400
-
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or '').strip().lower()
+    if not email or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return jsonify({"error": "A valid email is required"}), 400
     if not GMAIL_USER or not GMAIL_APP_PASSWORD:
-    return jsonify({
-        "error": "Email authentication is temporarily unavailable"
-    }), 503
+        return jsonify({"error": "Email authentication is temporarily unavailable"}), 503
+
+    conn = sqlite3.connect(CHAT_DB)
+    c = conn.cursor()
+    c.execute("SELECT created_at FROM auth_otps WHERE email=?", (email,))
+    existing = c.fetchone()
+    conn.close()
+    if existing:
+        try:
+            created = existing[0] if isinstance(existing[0], datetime) else datetime.fromisoformat(str(existing[0]))
+            if datetime.utcnow() - created < timedelta(seconds=60):
+                return jsonify({"error": "Please wait before requesting another code"}), 429
+        except (TypeError, ValueError):
+            pass
 
     code = ''.join(random.choices(string.digits, k=6))
-    save_otp(email, code)
-
     msg = MIMEMultipart('alternative')
     msg['Subject'] = "Код входа Vecosss"
     msg['From'] = GMAIL_USER
     msg['To'] = email
-
-    text = f"Ваш код для входа в Vecosss: {code}"
-    html = f"""
-    <html><body style="font-family: sans-serif; background: #0f1115; color: #e9ebef; padding: 20px;">
-        <div style="max-width: 400px; margin: 0 auto; background: #181b21; border-radius: 12px; padding: 30px; text-align: center;">
-            <h2 style="color: #b8c6e6;">Vecosss</h2>
-            <p>Ваш код подтверждения:</p>
-            <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #fff; background: #0f1115; padding: 15px; border-radius: 8px; margin: 20px 0;">{code}</div>
-            <p style="color: #6b717c; font-size: 12px;">Код действителен 10 минут.</p>
-        </div>
-    </body></html>
-    """
+    text = f"Ваш код для входа в Vecosss: {code}. Код действителен 10 минут."
+    html = f"""<html><body style="font-family:sans-serif;background:#0f1115;color:#e9ebef;padding:20px;">
+    <div style="max-width:400px;margin:0 auto;background:#181b21;border-radius:12px;padding:30px;text-align:center;">
+    <h2 style="color:#b8c6e6;">Vecosss</h2><p>Ваш код подтверждения:</p>
+    <div style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#fff;background:#0f1115;padding:15px;border-radius:8px;margin:20px 0;">{code}</div>
+    <p style="color:#6b717c;font-size:12px;">Код действителен 10 минут.</p></div></body></html>"""
     msg.attach(MIMEText(text, 'plain'))
     msg.attach(MIMEText(html, 'html'))
-
     try:
-        with smtplib.SMTP('smtp.gmail.com', 587) as server:
+        with smtplib.SMTP('smtp.gmail.com', 587, timeout=15) as server:
             server.starttls()
             server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
             server.send_message(msg)
+        save_otp(email, code)
         return jsonify({"status": "sent"}), 200
     except Exception:
-        delete_otp(email)
         app.logger.exception("OTP email delivery failed")
-        return jsonify({"error": "Failed to send email"}), 500
+        return jsonify({"error": "Failed to send email"}), 502
 
 
 @app.route('/api/auth/verify-code', methods=['POST'])
 def verify_auth_code():
-    data = request.json or {}
-    email = data.get('email', '').strip()
-    user_code = data.get('code', '').strip()
-
-    saved_code = get_otp(email)
-
-    if saved_code != user_code:
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or '').strip().lower()
+    user_code = (data.get('code') or '').strip()
+    if not email or not re.fullmatch(r"\d{6}", user_code):
         return jsonify({"error": "Invalid code"}), 400
 
+    saved = get_otp(email)
+    if not saved:
+        return jsonify({"error": "Invalid or expired code"}), 400
+    saved_hash, expires_at, attempts = saved
+    try:
+        expires = expires_at if isinstance(expires_at, datetime) else datetime.fromisoformat(str(expires_at))
+    except (TypeError, ValueError):
+        delete_otp(email)
+        return jsonify({"error": "Invalid or expired code"}), 400
+    if expires < datetime.utcnow() or int(attempts or 0) >= 5:
+        delete_otp(email)
+        return jsonify({"error": "Invalid or expired code"}), 400
+    if not hmac.compare_digest(str(saved_hash), _otp_hash(email, user_code)):
+        conn = sqlite3.connect(CHAT_DB)
+        c = conn.cursor()
+        c.execute("UPDATE auth_otps SET attempts=attempts+1 WHERE email=?", (email,))
+        conn.commit(); conn.close()
+        return jsonify({"error": "Invalid code"}), 400
     delete_otp(email)
 
     # --- создаём/достаём пользователя ---
@@ -460,7 +413,7 @@ def verify_auth_code():
     try:
         user_id = None
         list_url = f"{supabase_url}/auth/v1/admin/users"
-        res = requests.get(list_url, headers=headers)
+        res = requests.get(list_url, headers=headers, timeout=12)
         if res.status_code == 200:
             users = res.json().get("users", [])
             user_id = next((u["id"] for u in users if u.get("email") == email), None)
@@ -470,16 +423,16 @@ def verify_auth_code():
             signup_data = {
                 "email": email,
                 "email_confirm": True,
-                "password": "VecosssPassword123",
+                "password": secrets.token_urlsafe(32),
                 "user_metadata": {"username": email.split('@')[0]}
             }
-            res = requests.post(signup_url, json=signup_data, headers=headers)
+            res = requests.post(signup_url, json=signup_data, headers=headers, timeout=12)
             if res.status_code == 200:
                 user_id = res.json().get("id")
 
         token_url = f"{supabase_url}/auth/v1/admin/generate_link"
         token_data = {"type": "magiclink", "email": email}
-        res = requests.post(token_url, json=token_data, headers=headers)
+        res = requests.post(token_url, json=token_data, headers=headers, timeout=12)
 
         access_token = ""
         refresh_token = ""
@@ -628,7 +581,8 @@ def chat_messages(chat_id):
         pinned = False
         if r[8]:
             try:
-                pinned = datetime.fromisoformat(r[8]) > now
+                pinned_dt = r[8] if isinstance(r[8], datetime) else datetime.fromisoformat(str(r[8]))
+                pinned = pinned_dt > now
             except Exception:
                 pinned = False
 
@@ -1125,15 +1079,16 @@ def upload_file():
     name = secure_filename(f.filename)
     base, ext = os.path.splitext(name)
     filename = f"{base}_{secrets.token_hex(4)}{ext}"
-    path = os.path.join(UPLOAD_DIR, filename)
-    try: f.save(path)
-    except OSError: return jsonify({'error': 'read-only FS или нет места'}), 503
+    try:
+        save_upload(f, filename, UPLOAD_DIR)
+    except Exception:
+        app.logger.exception("Upload storage failed")
+        return jsonify({'error': 'upload storage unavailable'}), 503
     return jsonify({'url': f'/uploads/{filename}', 'filename': filename})
 
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
-    try: return send_from_directory(UPLOAD_DIR, filename)
-    except Exception: abort(404)
+    return serve_upload(filename, UPLOAD_DIR)
 
 
 # ============================================================================
@@ -1200,14 +1155,16 @@ def handle_exc(e):
 # ============================================================================
 def init_db():
     with app.app_context():
-        try: db.create_all()
-        except Exception as e: print('DB init error:', e)
-        try:
-            for p in Project.query.all(): render_project_page(p, force=False)
-        except Exception as e: print('Page gen error:', e)
+        db.create_all()
+        for project in Project.query.all():
+            render_project_page(project, force=False)
+
+
+# Gunicorn imports app.py rather than executing it as __main__.
+# Initialize schemas on worker startup so the first request does not hit missing tables.
+init_db()
 
 if __name__ == '__main__':
-    init_db()
     port = int(os.environ.get('SERVER_PORT', 5000))
     print('🚀 Vecosss OS')
     app.run(host='0.0.0.0', port=port, debug=False)
