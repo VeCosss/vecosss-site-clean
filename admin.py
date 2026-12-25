@@ -1,5 +1,4 @@
 import sys
-import os
 import re
 import webbrowser
 import requests
@@ -12,17 +11,14 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 
-API = os.environ.get("VECOSSS_API_URL", "http://127.0.0.1:5000").rstrip("/")
-TOKEN_FILE = Path(os.environ.get("VECOSSS_ADMIN_TOKEN_FILE", Path(__file__).parent / ".admin_token"))
+API = "http://localhost:5000"
+TOKEN_FILE = Path(__file__).parent / "backend" / ".admin_token"
 
 
 def get_token():
-    configured = os.environ.get("VECOSSS_ADMIN_TOKEN")
-    if configured:
-        return configured.strip()
     if TOKEN_FILE.exists():
         return TOKEN_FILE.read_text().strip()
-    QMessageBox.critical(None, "Ошибка", f"Нет токена администратора. Укажи VECOSSS_ADMIN_TOKEN или создай файл {TOKEN_FILE}")
+    QMessageBox.critical(None, "Ошибка", f"Нет файла токена: {TOKEN_FILE}\nЗапусти backend/app.py")
     sys.exit(1)
 
 
