@@ -1,43 +1,74 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a0b0e">
-<meta name="description" content="GENESIS — Minecraft Launcher от Vecosss. Версии Minecraft, Java и игровые файлы под контролем.">
-<meta property="og:title" content="GENESIS — Minecraft Launcher"><meta property="og:description" content="Твой мир. Твой порядок.">
-<link rel="icon" href="/genesis/assets/favicon-32.png" type="image/png">
-<link rel="apple-touch-icon" href="/genesis/assets/genesis-icon-256.png">
-<link rel="stylesheet" href="/genesis/styles.css"><title>GENESIS — Minecraft Launcher</title></head>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0f">
+  <meta name="description" content="Genesis — Minecraft Launcher. Твой мир. Твои правила. Разработчик: Vecosss.">
+  <meta property="og:title" content="GENESIS — Minecraft Launcher">
+  <meta property="og:description" content="Один лаунчер. Больше возможностей. Твой мир — твои правила.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/genesis/assets/favicon.ico">
+  <link rel="apple-touch-icon" href="/genesis/assets/genesis-icon-256.png">
+  <link rel="stylesheet" href="/genesis/styles.css?v=2">
+  <title>GENESIS — Minecraft Launcher</title>
+</head>
 <body>
-<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
-<header class="header"><a class="brand" href="#top"><img src="/genesis/assets/genesis-icon-128.png" alt=""><span><b>GENESIS</b><small>MINECRAFT LAUNCHER</small></span></a>
-<button class="menu" id="menu" aria-label="Открыть меню" aria-expanded="false"><i></i><i></i></button>
-<nav id="nav"><a href="#features">Возможности</a><a href="#java">Java</a><a href="#roadmap">Разработка</a><a href="#about">О проекте</a></nav>
-<a class="header-cta" href="https://github.com/VeCosss/genesis-launcher" target="_blank" rel="noopener noreferrer">GitHub <b>↗</b></a></header>
-<main id="top">
-<section class="hero wrap"><div class="hero-copy"><div class="eyebrow"><i></i> DESKTOP MINECRAFT LAUNCHER</div>
-<h1>ТВОЙ МИР.<br><em>ТВОЙ ПОРЯДОК.</em></h1>
-<p>GENESIS собирает всё необходимое для запуска Minecraft в одном спокойном и понятном интерфейсе. Версии, Java, игровые файлы и диагностика — под контролем.</p>
-<div class="actions"><a class="btn primary" href="https://github.com/VeCosss/genesis-launcher" target="_blank" rel="noopener noreferrer">Исходный код <b>↗</b></a><a class="btn secondary" href="#features">Возможности <b>↓</b></a></div>
-<div class="hero-meta"><span><i></i> Проект развивается</span><span>RUST · TAURI 2 · REACT</span></div></div>
-<div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="art-glow"></div><div class="logo-frame"><img src="/genesis/assets/genesis-icon-512.png" alt="Эмблема GENESIS"></div>
-<div class="float-card float-top"><b>⌘</b><span>JAVA MANAGER<small>Автоподбор среды</small></span></div><div class="float-card float-bottom"><b>◈</b><span>VANILLA ENGINE<small>Проверка игровых файлов</small></span></div><small class="art-code">G / 001</small></div>
-<div class="hero-foot"><span>01 — LAUNCH YOUR WORLD</span><span>BUILT FOR PLAYERS</span></div></section>
-<div class="ticker"><span>GENESIS</span><b>✦</b><span>YOUR WORLD</span><b>✦</b><span>YOUR RULES</span><b>✦</b><span>GENESIS</span></div>
-<section class="wrap section" id="features"><div class="section-head"><div><div class="eyebrow">WHAT'S INSIDE</div><h2>НЕ ПРОСТО <em>ЗАПУСК.</em></h2></div><p>Инструменты, которые уже описаны в текущей реализации проекта. Без выдуманных обещаний и функций «когда-нибудь».</p></div>
-<div class="features">
-<article class="feature feature-large"><div class="feature-top"><span class="symbol">▶</span><small>01 / ENGINE</small></div><div class="feature-copy"><h3>Vanilla launch engine</h3><p>Официальные манифесты и метаданные Minecraft, загрузка клиента, библиотек и ресурсов. Проверка SHA-1 и безопасная распаковка native-файлов.</p></div><div class="engine-art"><div class="engine-window"><div class="engine-title"><i></i><i></i><i></i><span>GENESIS / CONSOLE</span></div><div class="engine-lines"><i></i><i></i><i></i><b></b></div><div class="progress"><i></i></div><small>READY TO INITIALIZE</small></div></div></article>
-<article class="feature"><div class="feature-top"><span class="symbol">⌘</span><small>02 / JAVA</small></div><h3>Java Manager</h3><p>Поиск, установка и ручной выбор Java. Автоматический подбор совместимой среды под версию Minecraft.</p><div class="tags"><i>8</i><i>17</i><i>21</i><i>25</i></div></article>
-<article class="feature"><div class="feature-top"><span class="symbol">▤</span><small>03 / LOGS</small></div><h3>Логи и диагностика</h3><p>Вывод stdout/stderr, игровые журналы, история запусков и базовая диагностика завершения процесса.</p><div class="log-list"><span>› launcher.log</span><span>› game-session.log</span><span>› last-exit.json</span></div></article>
-<article class="feature"><div class="feature-top"><span class="symbol">◇</span><small>04 / LIBRARY</small></div><h3>Импорт установок</h3><p>Сканирование существующих установок Minecraft и импорт игровых данных.</p></article>
-<article class="feature feature-wide"><div class="feature-top"><span class="symbol">◈</span><small>05 / MULTIPLAYER TOOLS</small></div><h3>Инструменты восстановления</h3><p>Ручное восстановление Authlib с резервной копией и откатом, каталог ссылок на моды и инструкции для offline-запуска.</p><strong class="ghost-mark">G</strong></article>
-</div></section>
-<section class="java-band" id="java"><div class="wrap java-layout"><div><div class="eyebrow">JAVA COMPATIBILITY</div><h2>НУЖНАЯ JAVA.<br><em>В НУЖНЫЙ МОМЕНТ.</em></h2><p>Genesis проверяет совместимость Java с выбранной версией Minecraft. Если текущая среда не подходит, лаунчер ищет другую установленную совместимую версию.</p><div class="note"><b>i</b><span>Ручной выбор остаётся предпочтением, а не принудительной настройкой для всех версий игры.</span></div></div>
-<div class="java-table"><div class="table-head"><span>VERSION MAP</span><small>JAVA RUNTIME</small></div>
-<div><span>Minecraft 1.16.x и старше</span><b>JAVA 8</b></div><div><span>Minecraft 1.17.x</span><b>JAVA 16</b></div><div><span>Minecraft 1.18.x — 1.20.4</span><b>JAVA 17</b></div><div><span>Minecraft 1.20.5 — 1.21.x</span><b>JAVA 21</b></div><div><span>Minecraft 26.x</span><b>JAVA 25</b></div><small class="table-foot">Среды устанавливаются через Eclipse Adoptium.</small></div></div></section>
-<section class="wrap section" id="roadmap"><div class="section-head"><div><div class="eyebrow">IN DEVELOPMENT</div><h2>ЕСТЬ КУДА <em>РАСТИ.</em></h2></div><p>Genesis развивается поэтапно. Планы отделены от уже работающих возможностей.</p></div>
-<div class="roadmap"><article><small class="state active">В работе</small><h3>Профили и изоляция</h3><p>Отдельные игровые папки, настройки и история для каждого профиля.</p></article><article><small class="state">Планируется</small><h3>Microsoft OAuth</h3><p>Авторизация Microsoft / Xbox / Minecraft Services.</p></article><article><small class="state">Планируется</small><h3>Modded ecosystem</h3><p>Fabric, Quilt, Forge, NeoForge и каталоги модов.</p></article><article><small class="state">Планируется</small><h3>Релизные сборки</h3><p>Упаковка, подпись, обновления и проверка Windows / Linux.</p></article></div></section>
-<section class="wrap limits"><div><div class="eyebrow">CURRENT STATUS</div><h2>ЧЕСТНО О ТЕКУЩЕЙ ВЕРСИИ.</h2></div><ul><li>Игровой движок сейчас запускает официальные Vanilla-версии.</li><li>Microsoft-авторизация ещё не подключена; доступен локальный offline-профиль.</li><li>Forge / Fabric / NeoForge / Quilt требуют отдельных установщиков.</li><li>FPS-мониторингу нужен отдельный telemetry-мост.</li></ul></section>
-<section class="wrap about" id="about"><div class="avatar"><img src="/genesis/assets/genesis-icon-128.png" alt=""></div><div><div class="eyebrow">CREATOR / DEVELOPER</div><h2>Vecosss</h2><p>GENESIS — независимый проект Minecraft Launcher. Развивается с упором на контроль игровых файлов, понятную диагностику и аккуратную работу с Java.</p><a href="https://github.com/VeCosss" target="_blank" rel="noopener noreferrer">Профиль GitHub ↗</a></div><b class="stamp">MADE<br>BY<br>VECOSSS</b></section>
-<section class="download"><div class="eyebrow">FOLLOW THE DEVELOPMENT</div><h2>ТВОЙ СЛЕДУЮЩИЙ МИР<br><em>НАЧИНАЕТСЯ ЗДЕСЬ.</em></h2><p>Исходный код открыт. Публичные установщики пока не опубликованы — ссылка на загрузки появится вместе с первым релизом.</p><div class="actions"><a class="btn primary" href="https://github.com/VeCosss/genesis-launcher" target="_blank" rel="noopener noreferrer">Открыть репозиторий ↗</a><span class="release"><i></i> Релиз ещё не опубликован</span></div></section>
-</main><footer class="footer"><a class="brand" href="#top"><img src="/genesis/assets/genesis-icon-64.png" alt=""><span><b>GENESIS</b><small>MINECRAFT LAUNCHER</small></span></a><span>© <i id="year"></i> Vecosss · Независимый фан-проект.</span><a href="https://github.com/VeCosss/genesis-launcher" target="_blank" rel="noopener noreferrer">GitHub ↗</a></footer>
-<script src="/genesis/script.js"></script></body></html>
+  <div class="noise"></div>
+  <header class="top">
+    <a class="brand" href="#top"><img src="/genesis/assets/genesis-icon-128.png" alt=""><span>GENESIS<small>MINECRAFT LAUNCHER</small></span></a>
+    <nav><a href="#features">Возможности</a><a href="#about">О проекте</a><a href="#developer">Разработчик</a></nav>
+    <a class="nav-cta" href="https://github.com/VeCosss/genesis-launcher" target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-grid"></div>
+      <div class="hero-copy">
+        <div class="pill"><i></i> MINECRAFT · YOUR NEXT WORLD</div>
+        <h1>ТВОЙ МИР.<br><em>ТВОИ ПРАВИЛА.</em></h1>
+        <p>Genesis — лаунчер для тех, кто хочет держать свои игровые миры, версии и настройки под контролем.</p>
+        <div class="hero-actions">
+          <a class="primary" href="https://github.com/VeCosss/genesis-launcher/releases" target="_blank" rel="noreferrer">Скачать Genesis <span>↓</span></a>
+          <a class="secondary" href="https://github.com/VeCosss/genesis-launcher" target="_blank" rel="noreferrer">Исходный код <span>↗</span></a>
+        </div>
+        <div class="hero-note">Проект развивается · ранняя версия</div>
+      </div>
+      <div class="hero-emblem"><div class="orb"></div><img src="/genesis/assets/genesis-icon-1024.png" alt="Эмблема Genesis"></div>
+      <div class="hero-bottom"><span>01 / LAUNCH YOUR WORLD</span><span>BUILT FOR PLAYERS</span></div>
+    </section>
+
+    <section class="ticker"><span>GENESIS</span><b>✦</b><span>PLAY YOUR WAY</span><b>✦</b><span>YOUR WORLD</span><b>✦</b><span>GENESIS</span></section>
+
+    <section class="section" id="features">
+      <div class="section-head"><div><div class="eyebrow">WHAT'S INSIDE</div><h2>БОЛЬШЕ, ЧЕМ <em>ЗАПУСК.</em></h2></div><p>Инструменты для управления Minecraft — в одном тёмном, быстром и понятном интерфейсе.</p></div>
+      <div class="features">
+        <article class="feature feature-large"><div class="feature-icon">▶</div><span class="feature-no">01</span><h3>Быстрый запуск</h3><p>Выбирай версию Minecraft, настраивай память и запускай игру из одного окна.</p><div class="feature-art launch-art"><div class="mini-window"><div class="mini-top"><i></i><i></i><i></i></div><div class="mini-title">GENESIS</div><div class="mini-line"></div><div class="mini-play">PLAY</div></div></div></article>
+        <article class="feature"><div class="feature-icon">⌘</div><span class="feature-no">02</span><h3>Java Manager</h3><p>Автоматический поиск Java, ручной выбор и параметры JVM.</p></article>
+        <article class="feature"><div class="feature-icon">▦</div><span class="feature-no">03</span><h3>Библиотека</h3><p>Поиск существующих установок Minecraft и импорт игровых профилей.</p></article>
+        <article class="feature"><div class="feature-icon">◇</div><span class="feature-no">04</span><h3>Genesis Tools</h3><p>Диагностика, игровые логи, резервные копии и инструменты восстановления.</p></article>
+        <article class="feature feature-wide"><div class="feature-icon">◈</div><span class="feature-no">05</span><h3>Твой игровой центр</h3><p>Моды, скины, новости и мониторинг производительности — развитие продолжается.</p><div class="wide-glow"></div></article>
+      </div>
+    </section>
+
+    <section class="manifesto" id="about">
+      <div class="manifesto-mark">G</div><div class="eyebrow">THE GENESIS IDEA</div>
+      <h2>ТВОЯ ИГРА.<br><em>ТВОЙ ПОРЯДОК.</em></h2>
+      <p>Genesis создаётся как удобный дом для Minecraft: без лишней путаницы, с понятными настройками и уважением к уже существующим игровым файлам.</p>
+    </section>
+
+    <section class="developer" id="developer">
+      <div class="dev-card"><div class="dev-avatar"><img src="/genesis/assets/genesis-icon-128.png" alt=""></div><div><div class="eyebrow">CREATOR / DEVELOPER</div><h2>Vecosss</h2><p>Разработчик Genesis Launcher</p><a href="https://github.com/VeCosss" target="_blank" rel="noreferrer">Профиль GitHub ↗</a></div><div class="dev-stamp">MADE<br>BY<br>VECOSSS</div></div>
+    </section>
+
+    <section class="download">
+      <div class="eyebrow">READY WHEN YOU ARE</div><h2>ТВОЙ СЛЕДУЮЩИЙ МИР<br><em>НАЧИНАЕТСЯ ЗДЕСЬ.</em></h2>
+      <p>Следи за разработкой и проверяй доступные сборки Genesis на GitHub.</p>
+      <a class="primary" href="https://github.com/VeCosss/genesis-launcher/releases" target="_blank" rel="noreferrer">Открыть загрузки <span>↗</span></a>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#top"><img src="/genesis/assets/genesis-icon-64.png" alt=""><span>GENESIS<small>MINECRAFT LAUNCHER</small></span></a><span>© <span id="year"></span> Vecosss · Независимый фан-проект.</span><a href="https://github.com/VeCosss/genesis-launcher" target="_blank" rel="noreferrer">GitHub ↗</a></footer>
+  <script src="/genesis/script.js?v=2"></script>
+</body>
+</html>
