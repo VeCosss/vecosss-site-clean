@@ -1,1 +1,1 @@
-/* GENESIS landing page: no external runtime required. */
+/* No external JavaScript required. */
