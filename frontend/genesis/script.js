@@ -1,1 +1,1 @@
-document.getElementById('year').textContent = new Date().getFullYear();
+/* GENESIS landing page: no external runtime required. */
