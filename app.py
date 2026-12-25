@@ -1094,13 +1094,16 @@ def uploaded_file(filename):
 # ============================================================================
 #   SECTION 8 — СТАТИКА
 # ============================================================================
+@app.route('/')
+def index(): return send_from_directory(FRONTEND_DIR, 'index.html')
+
 @app.route('/genesis')
 @app.route('/genesis/')
 def genesis_page():
-    return send_from_directory(os.path.join(FRONTEND_DIR, 'genesis'), 'index.html')
-
-@app.route('/')
-def index(): return send_from_directory(FRONTEND_DIR, 'index.html')
+    return send_from_directory(
+        os.path.join(FRONTEND_DIR, 'genesis'),
+        'index.html'
+    )
 
 @app.route('/felix')
 def felix_page(): return send_from_directory(FRONTEND_DIR, 'felix.html')
